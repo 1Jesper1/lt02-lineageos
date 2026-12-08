@@ -1,0 +1,89 @@
+From e4b616f1a194481e26695871b450e1c7a7c543bb Mon Sep 17 00:00:00 2001
+From: lt02-port <lt02-port@localhost>
+Date: Thu, 3 Dec 2026 23:50:52 +0100
+Subject: [PATCH 2/2] renderengine: skip layers whose buffer cannot become a
+ texture (lt02wifi)
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Change-Id: I6a26dc260f8a69fbdf7c18e19d5c0617fbf6d757
+---
+ libs/renderengine/skia/AutoBackendTexture.cpp    |  5 +++--
+ libs/renderengine/skia/SkiaRenderEngine.cpp      |  3 +++
+ .../skia/compat/GaneshBackendTexture.cpp         | 16 ++++++++++++----
+ 3 files changed, 18 insertions(+), 6 deletions(-)
+
+diff --git a/libs/renderengine/skia/AutoBackendTexture.cpp b/libs/renderengine/skia/AutoBackendTexture.cpp
+index acf9338..c880986 100644
+--- a/libs/renderengine/skia/AutoBackendTexture.cpp
++++ b/libs/renderengine/skia/AutoBackendTexture.cpp
+@@ -64,10 +64,11 @@ sk_sp<SkImage> AutoBackendTexture::makeImage(ui::Dataspace dataspace, SkAlphaTyp
+                                              ftl::Flags<ColorSpaceOptions> options) {
+     SFTRACE_CALL();
+ 
++    // This ref is counteracted by releaseProc: when the SkImage is discarded, or at once if the
++    // image cannot be created. It must therefore be taken before the call.
++    ref();
+     sk_sp<SkImage> image =
+             mBackendTexture->makeImage(alphaType, dataspace, releaseImageProc, this, options);
+-    // The following ref will be counteracted by releaseProc, when SkImage is discarded.
+-    ref();
+ 
+     mImage = image;
+     mDataspace = dataspace;
+diff --git a/libs/renderengine/skia/SkiaRenderEngine.cpp b/libs/renderengine/skia/SkiaRenderEngine.cpp
+index c4b5c1f..089ebdd 100644
+--- a/libs/renderengine/skia/SkiaRenderEngine.cpp
++++ b/libs/renderengine/skia/SkiaRenderEngine.cpp
+@@ -1411,6 +1411,9 @@ void SkiaRenderEngine::drawLayersInternal(
+                                                               : kUnpremul_SkAlphaType;
+             sk_sp<SkImage> image =
+                     imageTextureRef->makeImage(layerDataspace, alphaType, colorSpaceOptions);
++            if (image == nullptr) {
++                continue; // lt02wifi: texture import failed, skip this layer
++            }
+             // If the image could not be created in such a way to respect item.isOpaque, then we
+             // need to use a workaround where we treat the image as premultiplied and apply
+             // SkBlendMode::kPlus with opaque black.
+diff --git a/libs/renderengine/skia/compat/GaneshBackendTexture.cpp b/libs/renderengine/skia/compat/GaneshBackendTexture.cpp
+index 2927437..bcae3e2 100644
+--- a/libs/renderengine/skia/compat/GaneshBackendTexture.cpp
++++ b/libs/renderengine/skia/compat/GaneshBackendTexture.cpp
+@@ -74,8 +74,10 @@ GaneshBackendTexture::GaneshBackendTexture(sk_sp<GrDirectContext> grContext,
+         LOG_ALWAYS_FATAL("Unexpected graphics API %u", static_cast<unsigned>(graphicsApi));
+     }
+ 
++    // lt02wifi: the GC1000/etnaviv driver cannot import some formats (e.g. YV12 video). Only an
++    // unusable output buffer is fatal; a bad input buffer makes makeImage() return null.
+     if (!mBackendTexture.isValid() || !desc.width || !desc.height) {
+-        LOG_ALWAYS_FATAL("Failed to create a valid texture. [%p]:[%d,%d] isProtected:%d "
++        LOG_ALWAYS_FATAL_IF(isOutputBuffer, "Failed to create a valid texture. [%p]:[%d,%d] isProtected:%d "
+                          "isWriteable:%d format:%d",
+                          this, desc.width, desc.height, createProtectedImage, isOutputBuffer,
+                          desc.format);
+@@ -93,9 +95,14 @@ sk_sp<SkImage> GaneshBackendTexture::makeImage(SkAlphaType alphaType, ui::Datasp
+                                                TextureReleaseProc releaseImageProc,
+                                                ReleaseContext releaseContext,
+                                                ftl::Flags<ColorSpaceOptions> options) {
+-    if (mBackendTexture.isValid()) {
+-        mUpdateProc(mImageCtx, mGrContext.get());
++    if (!mBackendTexture.isValid()) {
++        ALOGE("makeImage: backend texture is invalid, skipping dataspace:%d",
++              static_cast<int>(dataspace));
++        // Skia calls the release proc when it fails to wrap a texture; do the same here.
++        releaseImageProc(releaseContext);
++        return nullptr;
+     }
++    mUpdateProc(mImageCtx, mGrContext.get());
+ 
+     SkColorType colorType = internalColorType();
+     if (alphaType == kUnknown_SkAlphaType) {
+@@ -125,7 +132,8 @@ sk_sp<SkImage> GaneshBackendTexture::makeImage(SkAlphaType alphaType, ui::Datasp
+                                         colorType, alphaType, toSkColorSpace(dataspace, options),
+                                         releaseImageProc, releaseContext);
+     if (!image) {
+-        logFatalTexture("Unable to generate SkImage.", dataspace, colorType, alphaType);
++        ALOGE("Unable to generate SkImage. dataspace:%d colorType:%d",
++              static_cast<int>(dataspace), static_cast<int>(colorType));
+     }
+     return image;
+ }

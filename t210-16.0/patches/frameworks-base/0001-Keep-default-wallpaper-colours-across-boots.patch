@@ -1,0 +1,36 @@
+From 8da6c2ca5cc33564e91c8728b159059c5c20d733 Mon Sep 17 00:00:00 2001
+From: lt02-port <lt02-port@localhost>
+Date: Mon, 30 Nov 2026 10:21:28 +0100
+Subject: [PATCH] Keep default wallpaper colours across boots
+
+Fixes the black screen after boot on lt02wifi.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Change-Id: I3d39043c62e13dd3d55572b66d153b16a3f52633
+---
+ .../android/server/wallpaper/WallpaperManagerService.java | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/services/core/java/com/android/server/wallpaper/WallpaperManagerService.java b/services/core/java/com/android/server/wallpaper/WallpaperManagerService.java
+index 1d634d3d..2babc6c0 100644
+--- a/services/core/java/com/android/server/wallpaper/WallpaperManagerService.java
++++ b/services/core/java/com/android/server/wallpaper/WallpaperManagerService.java
+@@ -1422,7 +1422,15 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
+                 if (DEBUG) {
+                     Slog.i(TAG, "Unable to regenerate crop; resetting");
+                 }
++                // The default image wallpaper has no files, so clearing it must not
++                // discard the colors loaded from wallpaper_info.xml. Extracting them
++                // again blocks the launcher's first frame for many seconds.
++                final WallpaperColors savedColors = wallpaper.sourceExists()
++                        ? null : wallpaper.primaryColors;
+                 clearWallpaperLocked(false, FLAG_SYSTEM, UserHandle.USER_SYSTEM, null);
++                if (savedColors != null) {
++                    wallpaper.primaryColors = savedColors;
++                }
+             }
+         } else {
+             if (DEBUG) {
+-- 
+2.25.1
+

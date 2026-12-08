@@ -1,0 +1,30 @@
+From ffb21e76856115c3e464c08425c7c7cb3356c786 Mon Sep 17 00:00:00 2001
+From: lt02-port <lt02-port@localhost>
+Date: Thu, 3 Dec 2026 23:34:40 +0100
+Subject: [PATCH 3/3] linker: target SDK 22 for the lt02 GNSS service (SiRF
+ blob text relocations)
+
+Change-Id: I449f1c93a062671be057bc873369b6696459c4a5
+---
+ linker/linker_main.cpp | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/linker/linker_main.cpp b/linker/linker_main.cpp
+index ce1337c..7e0bccb 100644
+--- a/linker/linker_main.cpp
++++ b/linker/linker_main.cpp
+@@ -433,6 +433,14 @@ static ElfW(Addr) linker_main(KernelArgumentBlock& args, const char* exe_to_load
+ 
+   std::vector<android_namespace_t*> namespaces = init_default_namespaces(exe_info.path.c_str());
+ 
++  // lt02: the GNSS service loads the KitKat SiRF blob (text relocations), which the linker
++  // only accepts for an old target SDK. The service cannot lower it itself from /vendor.
++#if !defined(__LP64__)
++  if (strstr(exe_info.path.c_str(), "/bin/hw/android.hardware.gnss@1.0-service.lt02") != nullptr) {
++    set_application_target_sdk_version(22);
++  }
++#endif
++
+   if (!si->prelink_image()) __linker_cannot_link(g_argv[0]);
+ 
+   // add somain to global group

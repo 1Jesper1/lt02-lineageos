@@ -1,0 +1,35 @@
+From b53880932968b38b0656b19bd60e033010d46b64 Mon Sep 17 00:00:00 2001
+From: lt02-port <lt02-port@localhost>
+Date: Thu, 3 Dec 2026 21:25:00 +0100
+Subject: [PATCH 2/2] renderengine: do not pass an invalid backend texture to
+ Skia
+
+SkImage::MakeFromTexture calls releaseImageProc on failure, which unrefs the
+object and crashed SurfaceFlinger (null deref) once the fatal assert was gone.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Change-Id: I013a6035dbf21b86d1494dc5d3153791dd063e35
+---
+ libs/renderengine/skia/AutoBackendTexture.cpp | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/libs/renderengine/skia/AutoBackendTexture.cpp b/libs/renderengine/skia/AutoBackendTexture.cpp
+index c78464c..7f6448c 100644
+--- a/libs/renderengine/skia/AutoBackendTexture.cpp
++++ b/libs/renderengine/skia/AutoBackendTexture.cpp
+@@ -88,6 +88,12 @@ sk_sp<SkImage> AutoBackendTexture::makeImage(ui::Dataspace dataspace, SkAlphaTyp
+ 
+     if (mBackendTexture.isValid()) {
+         mUpdateProc(mImageCtx, context);
++    } else {
++        // lt02wifi: the buffer could not be imported (e.g. YV12 video on the GC1000/etnaviv
++        // driver). Do not hand an invalid texture to Skia: it calls releaseImageProc, which
++        // then unrefs this object and crashes. Let the caller skip the layer.
++        ALOGE("makeImage: backend texture is invalid, skipping dataspace:%d", dataspace);
++        return nullptr;
+     }
+ 
+     auto colorType = mColorType;
+-- 
+2.25.1
+

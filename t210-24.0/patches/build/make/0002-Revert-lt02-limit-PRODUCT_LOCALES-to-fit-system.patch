@@ -1,0 +1,28 @@
+From a2a49e049b118c764f6e0869b2660882d0d06bb8 Mon Sep 17 00:00:00 2001
+From: lt02 <lt02@local>
+Date: Thu, 3 Dec 2026 21:49:20 +0100
+Subject: [PATCH 2/2] Revert "lt02: limit PRODUCT_LOCALES to fit /system"
+
+This reverts commit 059e3beee3dcc62135e64dafb09d73ff1d88c941.
+---
+ core/product_config.mk | 7 -------
+ 1 file changed, 7 deletions(-)
+
+diff --git a/core/product_config.mk b/core/product_config.mk
+index 023dc57..5883e21 100644
+--- a/core/product_config.mk
++++ b/core/product_config.mk
+@@ -350,13 +350,6 @@ ifneq (,$(extra_locales))
+   extra_locales :=
+ endif
+ 
+-# lt02: /system is 1438 MB. Translations (resources.arsc) are cut to these languages instead of
+-# pre-compiling less code, which would make the tablet slower. The order of PRODUCT_LOCALES is kept.
+-ifeq ($(TARGET_PRODUCT),lineage_lt02wifi)
+-  LT02_LOCALES := en_US en_GB nl_NL nl_BE de_DE fr_FR fr_BE es_ES it_IT
+-  PRODUCT_LOCALES := $(filter $(LT02_LOCALES),$(PRODUCT_LOCALES))
+-endif
+-
+ # Add PRODUCT_LOCALES to PRODUCT_AAPT_CONFIG
+ PRODUCT_AAPT_CONFIG := $(PRODUCT_LOCALES) $(PRODUCT_AAPT_CONFIG)
+ 

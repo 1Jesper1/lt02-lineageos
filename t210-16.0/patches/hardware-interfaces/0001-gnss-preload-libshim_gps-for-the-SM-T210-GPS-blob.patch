@@ -1,0 +1,24 @@
+From 2ec83805659eab86d958e853c1d1706146b4ab22 Mon Sep 17 00:00:00 2001
+From: lt02-port <lt02-port@localhost>
+Date: Tue, 1 Dec 2026 00:53:32 +0100
+Subject: [PATCH] gnss: preload libshim_gps for the SM-T210 GPS blob
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Change-Id: I8215cd3d97e35cc6c4d4c6936c3e57d118553576
+---
+ gnss/1.0/default/android.hardware.gnss@1.0-service.rc | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/gnss/1.0/default/android.hardware.gnss@1.0-service.rc b/gnss/1.0/default/android.hardware.gnss@1.0-service.rc
+index 1a44d34..1e7b773 100644
+--- a/gnss/1.0/default/android.hardware.gnss@1.0-service.rc
++++ b/gnss/1.0/default/android.hardware.gnss@1.0-service.rc
+@@ -2,3 +2,5 @@ service vendor.gnss_service /vendor/bin/hw/android.hardware.gnss@1.0-service
+     class hal
+     user gps
+     group system gps radio
++    # symbols the SM-T210 KitKat GPS blob needs
++    setenv LD_PRELOAD /system/lib/libshim_gps.so
+-- 
+2.25.1
+

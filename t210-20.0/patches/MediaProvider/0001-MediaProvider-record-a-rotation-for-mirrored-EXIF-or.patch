@@ -1,0 +1,36 @@
+From 9c210764d8c5d90bc8c71b073c2c9d1aa11d7124 Mon Sep 17 00:00:00 2001
+From: lt02-port <lt02-port@localhost>
+Date: Thu, 3 Dec 2026 19:00:00 +0100
+Subject: [PATCH] MediaProvider: record a rotation for mirrored EXIF
+ orientations
+
+Front camera photos on lt02wifi carry orientation 7 (transverse); the
+scanner stored no rotation for it, so the gallery showed them sideways.
+Not built or tested yet.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Change-Id: I0c563296747adb9c824fa5cf2ac2d28511818fd4
+---
+ .../android/providers/media/scan/ModernMediaScanner.java    | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/src/com/android/providers/media/scan/ModernMediaScanner.java b/src/com/android/providers/media/scan/ModernMediaScanner.java
+index 81133f7..5f71e05 100644
+--- a/src/com/android/providers/media/scan/ModernMediaScanner.java
++++ b/src/com/android/providers/media/scan/ModernMediaScanner.java
+@@ -1532,6 +1532,12 @@ public class ModernMediaScanner implements MediaScanner {
+             case ExifInterface.ORIENTATION_ROTATE_90: return Optional.of(90);
+             case ExifInterface.ORIENTATION_ROTATE_180: return Optional.of(180);
+             case ExifInterface.ORIENTATION_ROTATE_270: return Optional.of(270);
++            // Mirrored variants (front camera photos): record the rotation, as
++            // ExifInterface.getRotationDegrees() does; the mirroring is not applied.
++            case ExifInterface.ORIENTATION_FLIP_HORIZONTAL: return Optional.of(0);
++            case ExifInterface.ORIENTATION_TRANSVERSE: return Optional.of(90);
++            case ExifInterface.ORIENTATION_FLIP_VERTICAL: return Optional.of(180);
++            case ExifInterface.ORIENTATION_TRANSPOSE: return Optional.of(270);
+             default: return Optional.empty();
+         }
+     }
+-- 
+2.25.1
+

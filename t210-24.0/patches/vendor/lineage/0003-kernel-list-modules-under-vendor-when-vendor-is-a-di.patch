@@ -1,0 +1,43 @@
+From fa7764d3df06fe5650e5f1dd0732c602f69b258b Mon Sep 17 00:00:00 2001
+From: lt02 <lt02@local>
+Date: Thu, 3 Dec 2026 23:16:05 +0100
+Subject: [PATCH 3/3] kernel: list modules under vendor/ when /vendor is a
+ directory of /system
+
+Change-Id: If647471a63cb733cb12dced389b9c30d71a09ef4
+---
+ build/tasks/kernel.mk | 12 +++++++-----
+ 1 file changed, 7 insertions(+), 5 deletions(-)
+
+diff --git a/build/tasks/kernel.mk b/build/tasks/kernel.mk
+index 1697d55..c8da2fb 100644
+--- a/build/tasks/kernel.mk
++++ b/build/tasks/kernel.mk
+@@ -414,13 +414,13 @@ define build-image-kernel-modules-lineage
+         exit 1; \
+     fi; \
+     if [ -n "$(7)" ]; then \
+-        echo lib/modules$(6)/modules.alias >> "$(7)"; \
+-        echo lib/modules$(6)/modules.dep >> "$(7)"; \
+-        if [ ! -z "$(5)" ]; then echo lib/modules$(6)/modules.load >> "$(7)"; fi; \
+-        echo lib/modules$(6)/modules.softdep >> "$(7)"; \
++        echo $(KERNEL_MODULES_LIST_PREFIX)lib/modules$(6)/modules.alias >> "$(7)"; \
++        echo $(KERNEL_MODULES_LIST_PREFIX)lib/modules$(6)/modules.dep >> "$(7)"; \
++        if [ ! -z "$(5)" ]; then echo $(KERNEL_MODULES_LIST_PREFIX)lib/modules$(6)/modules.load >> "$(7)"; fi; \
++        echo $(KERNEL_MODULES_LIST_PREFIX)lib/modules$(6)/modules.softdep >> "$(7)"; \
+         for MODULE in $(1); do \
+             BASENAME=$$(basename $$MODULE); \
+-            echo lib/modules$(6)/"$$BASENAME" >> "$(7)"; \
++            echo $(KERNEL_MODULES_LIST_PREFIX)lib/modules$(6)/"$$BASENAME" >> "$(7)"; \
+         done; \
+         sort -u "$(7)" -o "$(7)"; \
+     fi;
+@@ -458,6 +458,8 @@ ifneq ($(BUILDING_VENDOR_IMAGE),)
+ KERNEL_MODULES_PARTITION_FILE_LIST := $(vendorimage_intermediates)/file_list.txt
+ else # No vendor partition
+ KERNEL_MODULES_PARTITION_FILE_LIST := $(systemimage_intermediates)/file_list.txt
++# the list is relative to /system, the modules go to /system/vendor/lib/modules
++KERNEL_MODULES_LIST_PREFIX := vendor/
+ endif # BUILDING_VENDOR_IMAGE
+ $(INSTALLED_VENDORIMAGE_TARGET): $(TARGET_PREBUILT_INT_KERNEL)
+ endif

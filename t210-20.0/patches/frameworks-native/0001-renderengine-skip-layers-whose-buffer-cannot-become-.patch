@@ -1,0 +1,55 @@
+From 9de962be1ae78119ea13267c355ab3bf5809afcb Mon Sep 17 00:00:00 2001
+From: lt02-port <lt02-port@localhost>
+Date: Thu, 3 Dec 2026 19:00:00 +0100
+Subject: [PATCH 1/2] renderengine: skip layers whose buffer cannot become a
+ texture
+
+On lt02wifi the GPU driver cannot import YV12 video buffers as EGL
+images; SkImage creation then failed and SurfaceFlinger aborted
+(LOG_ALWAYS_FATAL), restarting the whole UI. Log the failure and skip
+the layer instead.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Change-Id: I678c17dc11d787c5b4c43801c059c44857b623d7
+---
+ libs/renderengine/skia/AutoBackendTexture.cpp | 8 +++++---
+ libs/renderengine/skia/SkiaGLRenderEngine.cpp | 4 ++++
+ 2 files changed, 9 insertions(+), 3 deletions(-)
+
+diff --git a/libs/renderengine/skia/AutoBackendTexture.cpp b/libs/renderengine/skia/AutoBackendTexture.cpp
+index 5c122d4..c78464c 100644
+--- a/libs/renderengine/skia/AutoBackendTexture.cpp
++++ b/libs/renderengine/skia/AutoBackendTexture.cpp
+@@ -107,9 +107,11 @@ sk_sp<SkImage> AutoBackendTexture::makeImage(ui::Dataspace dataspace, SkAlphaTyp
+ 
+     mImage = image;
+     mDataspace = dataspace;
+-    LOG_ALWAYS_FATAL_IF(mImage == nullptr,
+-                        "Unable to generate SkImage. isTextureValid:%d dataspace:%d",
+-                        mBackendTexture.isValid(), dataspace);
++    // lt02wifi: the GC1000/etnaviv driver cannot import some buffer formats (e.g. YV12 video) as
++    // EGL images. Aborting SurfaceFlinger restarts the whole UI, so report the failure and let
++    // the caller skip the layer instead.
++    ALOGE_IF(mImage == nullptr, "Unable to generate SkImage. isTextureValid:%d dataspace:%d",
++             mBackendTexture.isValid(), dataspace);
+     return mImage;
+ }
+ 
+diff --git a/libs/renderengine/skia/SkiaGLRenderEngine.cpp b/libs/renderengine/skia/SkiaGLRenderEngine.cpp
+index 0caa9f2..27b05d0 100644
+--- a/libs/renderengine/skia/SkiaGLRenderEngine.cpp
++++ b/libs/renderengine/skia/SkiaGLRenderEngine.cpp
+@@ -1077,6 +1077,10 @@ void SkiaGLRenderEngine::drawLayersInternal(
+                     : item.usePremultipliedAlpha         ? kPremul_SkAlphaType
+                                                          : kUnpremul_SkAlphaType;
+             sk_sp<SkImage> image = imageTextureRef->makeImage(layerDataspace, alphaType, grContext);
++            if (image == nullptr) {
++                // Texture import failed (see AutoBackendTexture::makeImage): skip this layer.
++                continue;
++            }
+ 
+             auto texMatrix = getSkM44(item.textureTransform).asM33();
+             // textureTansform was intended to be passed directly into a shader, so when
+-- 
+2.25.1
+

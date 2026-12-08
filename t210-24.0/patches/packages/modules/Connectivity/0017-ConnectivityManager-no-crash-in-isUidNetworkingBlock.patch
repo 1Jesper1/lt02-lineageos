@@ -1,0 +1,36 @@
+From 18157c716a31b64c12f98e9bb46dfcd4353aa712 Mon Sep 17 00:00:00 2001
+From: lt02-port <lt02-port@localhost>
+Date: Thu, 3 Dec 2026 23:45:00 +0100
+Subject: [PATCH 17/17] ConnectivityManager: no crash in isUidNetworkingBlocked
+ without BPF maps
+
+Kernel has no eBPF, so NetworkStackBpfNetMaps fails to initialize. The TCP
+socket poll on a validated network then killed the network stack process
+and restarted system_server.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Change-Id: I5179dc0b9b889e3bd71d641f9eb33241567682f9
+---
+ framework/src/android/net/ConnectivityManager.java | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/framework/src/android/net/ConnectivityManager.java b/framework/src/android/net/ConnectivityManager.java
+index 0c1d698..a7d8dd3 100644
+--- a/framework/src/android/net/ConnectivityManager.java
++++ b/framework/src/android/net/ConnectivityManager.java
+@@ -6811,7 +6811,14 @@ public class ConnectivityManager {
+             throw new IllegalStateException(
+                     "isUidNetworkingBlocked is not supported on pre-U devices");
+         }
+-        final NetworkStackBpfNetMaps reader = NetworkStackBpfNetMaps.getInstance();
++        final NetworkStackBpfNetMaps reader;
++        try {
++            reader = NetworkStackBpfNetMaps.getInstance();
++        } catch (ExceptionInInitializerError | NoClassDefFoundError e) {
++            // Kernels without eBPF have no firewall maps, so nothing can be blocking the uid.
++            // Letting this escape kills the network stack and with it system_server.
++            return false;
++        }
+         // Note that before V, the data saver status in bpf is written by ConnectivityService
+         // when receiving {@link #ACTION_RESTRICT_BACKGROUND_CHANGED}. Thus,
+         // the status is not synchronized.

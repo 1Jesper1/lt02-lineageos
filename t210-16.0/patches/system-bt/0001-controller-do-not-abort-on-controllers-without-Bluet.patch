@@ -1,0 +1,156 @@
+From 6f737dd19c5910cb3e23af21c9d9311b79394e72 Mon Sep 17 00:00:00 2001
+From: lt02-port <lt02-port@localhost>
+Date: Sun, 29 Nov 2026 18:25:07 +0100
+Subject: [PATCH 1/2] controller: do not abort on controllers without Bluetooth
+ LE
+
+The SD8787 (SM-T210) is a BR/EDR controller. Several callers query LE
+features without checking supports_ble(); the feature data is zero then,
+so return it instead of aborting. Not yet verified on hardware.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Change-Id: I63088853ed65103ec79614056ba4e6d2bc775830
+---
+ device/src/controller.cc | 20 --------------------
+ 1 file changed, 20 deletions(-)
+
+diff --git a/device/src/controller.cc b/device/src/controller.cc
+index 2cf024f..4820e7e 100644
+--- a/device/src/controller.cc
++++ b/device/src/controller.cc
+@@ -332,13 +332,11 @@ static uint8_t* get_local_supported_codecs(uint8_t* number_of_codecs) {
+ 
+ static const bt_device_features_t* get_features_ble(void) {
+   CHECK(readable);
+-  CHECK(ble_supported);
+   return &features_ble;
+ }
+ 
+ static const uint8_t* get_ble_supported_states(void) {
+   CHECK(readable);
+-  CHECK(ble_supported);
+   return ble_supported_states;
+ }
+ 
+@@ -399,56 +397,47 @@ static bool supports_ble(void) {
+ 
+ static bool supports_ble_privacy(void) {
+   CHECK(readable);
+-  CHECK(ble_supported);
+   return HCI_LE_ENHANCED_PRIVACY_SUPPORTED(features_ble.as_array);
+ }
+ 
+ static bool supports_ble_set_privacy_mode() {
+   CHECK(readable);
+-  CHECK(ble_supported);
+   return HCI_LE_ENHANCED_PRIVACY_SUPPORTED(features_ble.as_array) &&
+          HCI_LE_SET_PRIVACY_MODE_SUPPORTED(supported_commands);
+ }
+ 
+ static bool supports_ble_packet_extension(void) {
+   CHECK(readable);
+-  CHECK(ble_supported);
+   return HCI_LE_DATA_LEN_EXT_SUPPORTED(features_ble.as_array);
+ }
+ 
+ static bool supports_ble_connection_parameters_request(void) {
+   CHECK(readable);
+-  CHECK(ble_supported);
+   return HCI_LE_CONN_PARAM_REQ_SUPPORTED(features_ble.as_array);
+ }
+ 
+ static bool supports_ble_2m_phy(void) {
+   CHECK(readable);
+-  CHECK(ble_supported);
+   return HCI_LE_2M_PHY_SUPPORTED(features_ble.as_array);
+ }
+ 
+ static bool supports_ble_coded_phy(void) {
+   CHECK(readable);
+-  CHECK(ble_supported);
+   return HCI_LE_CODED_PHY_SUPPORTED(features_ble.as_array);
+ }
+ 
+ static bool supports_ble_extended_advertising(void) {
+   CHECK(readable);
+-  CHECK(ble_supported);
+   return HCI_LE_EXTENDED_ADVERTISING_SUPPORTED(features_ble.as_array);
+ }
+ 
+ static bool supports_ble_periodic_advertising(void) {
+   CHECK(readable);
+-  CHECK(ble_supported);
+   return HCI_LE_PERIODIC_ADVERTISING_SUPPORTED(features_ble.as_array);
+ }
+ 
+ static bool supports_ble_offload_features(void) {
+   assert(readable);
+-  assert(ble_supported);
+   return ble_offload_features_supported;
+ }
+ 
+@@ -459,7 +448,6 @@ static uint16_t get_acl_data_size_classic(void) {
+ 
+ static uint16_t get_acl_data_size_ble(void) {
+   CHECK(readable);
+-  CHECK(ble_supported);
+   return acl_data_size_ble;
+ }
+ 
+@@ -475,25 +463,21 @@ static uint16_t get_acl_packet_size_ble(void) {
+ 
+ static uint16_t get_ble_suggested_default_data_length(void) {
+   CHECK(readable);
+-  CHECK(ble_supported);
+   return ble_suggested_default_data_length;
+ }
+ 
+ static uint16_t get_ble_maximum_tx_data_length(void) {
+   CHECK(readable);
+-  CHECK(ble_supported);
+   return ble_supported_max_tx_octets;
+ }
+ 
+ static uint16_t get_ble_maxium_advertising_data_length(void) {
+   CHECK(readable);
+-  CHECK(ble_supported);
+   return ble_maxium_advertising_data_length;
+ }
+ 
+ static uint8_t get_ble_number_of_supported_advertising_sets(void) {
+   CHECK(readable);
+-  CHECK(ble_supported);
+   return ble_number_of_supported_advertising_sets;
+ }
+ 
+@@ -504,19 +488,16 @@ static uint16_t get_acl_buffer_count_classic(void) {
+ 
+ static uint8_t get_acl_buffer_count_ble(void) {
+   CHECK(readable);
+-  CHECK(ble_supported);
+   return acl_buffer_count_ble;
+ }
+ 
+ static uint8_t get_ble_white_list_size(void) {
+   CHECK(readable);
+-  CHECK(ble_supported);
+   return ble_white_list_size;
+ }
+ 
+ static uint8_t get_ble_resolving_list_max_size(void) {
+   CHECK(readable);
+-  CHECK(ble_supported);
+   return ble_resolving_list_max_size;
+ }
+ 
+@@ -526,7 +507,6 @@ static void set_ble_resolving_list_max_size(int resolving_list_max_size) {
+   if (resolving_list_max_size != 0) {
+     CHECK(readable);
+   }
+-  CHECK(ble_supported);
+   ble_resolving_list_max_size = resolving_list_max_size;
+ }
+ 
+-- 
+2.25.1
+

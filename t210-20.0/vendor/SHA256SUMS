@@ -1,0 +1,5 @@
+950ccc8944e5e3f01b6d90d7d210557a691fc14c643f2a8cccf0647d23a68d3e  proprietary/etc/sirfgps.conf
+e73b558ba5d9933aec5387fa2c1b3aab7def75fe9d0856d66252545ccf05affd  proprietary/lib/hw/csr.cpd.so
+a24850999af9e2560a4a92ee08b70e2c8a9da5c679cdbe4a1c2bd32a687d1094  proprietary/lib/hw/gps.sirf.so
+a94eccf44bfb6dff489648077b73b13e5caa2787ce96855d608f463893ebe06d  proprietary/vendor/firmware/goya-coda7542-vpu-fw.bin
+e7a7e9f4cbe111c0093cd64a6f7d89394ada9790b6877844278c2c0f5b9a8109  proprietary/vendor/firmware/mrvl/sd8787_uapsta.bin

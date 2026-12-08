@@ -1,0 +1,44 @@
+From 7087f8c293e2a2318ac8cc309e3ce28a5ccdc2e6 Mon Sep 17 00:00:00 2001
+From: lt02 <lt02@local>
+Date: Thu, 3 Dec 2026 23:20:13 +0100
+Subject: [PATCH 15/17] NetBpfLoader: Skip loading on 32-bit or pre-5.10
+ kernels on 25Q2+
+
+The 26Q2 bpf programs only exist for 5.10+ kernels and 25Q2+ refuses
+32-bit kernels. On such a kernel (e.g. 4.19 ARM32) bpf() exists, so the
+no-bpf() probe does not trigger, and loading would leave a half-populated
+set of maps/programs. Treat these kernels exactly like the no-bpf() case:
+mark the programs as loaded and let the no-bpf userspace fallbacks apply.
+
+Co-Authored-By: Claude <noreply@anthropic.com>
+Change-Id: I656875092ae28e4fda93752d795a91959f3a97f0
+---
+ bpf/loader/NetBpfLoad.cpp | 15 +++++++++++++--
+ 1 file changed, 13 insertions(+), 2 deletions(-)
+
+diff --git a/bpf/loader/NetBpfLoad.cpp b/bpf/loader/NetBpfLoad.cpp
+index 31488dc..03b6b2b 100644
+--- a/bpf/loader/NetBpfLoad.cpp
++++ b/bpf/loader/NetBpfLoad.cpp
+@@ -1809,8 +1809,19 @@ static int doLoad(char** argv, char * const envp[]) {
+     {
+         errno = 0;
+         unique_fd probe(createMap(BPF_MAP_TYPE_ARRAY, sizeof(int), sizeof(int), 1, 0));
+-        if (!probe.ok() && errno == ENOSYS) {
+-            ALOGW("Kernel has no bpf() syscall, skipping all bpf programs.");
++        const bool noBpf = !probe.ok() && errno == ENOSYS;
++        // 25Q2+ programs only exist for 64-bit 5.4+ (26Q2: 5.10+) kernels; loading the
++        // remnants on an older or 32-bit kernel yields a half-populated, inconsistent
++        // set of maps, so treat such kernels exactly like the no-bpf() case.
++        const bool unsupportedKernel = isAtLeast25Q2 &&
++                (isKernel32Bit() || !isAtLeastKernelVersion(5, 10));
++        if (noBpf || unsupportedKernel) {
++            if (noBpf) {
++                ALOGW("Kernel has no bpf() syscall, skipping all bpf programs.");
++            } else {
++                ALOGW("Kernel %07x (%s) unsupported by this bpf release, skipping all bpf "
++                      "programs.", kernelVer, describeArch());
++            }
+             if (!SetProperty("bpf.progs_loaded", "1")) {
+                 ALOGE("Failed to set bpf.progs_loaded property to 1.");
+                 return 125;

@@ -1,0 +1,27 @@
+From 2afdfc3a92f6021f3c2ed2646f77cebfc497f621 Mon Sep 17 00:00:00 2001
+From: lt02-port <lt02-port@localhost>
+Date: Tue, 1 Dec 2026 00:53:32 +0100
+Subject: [PATCH] buildinfo: honour BUILD_HOSTNAME
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Change-Id: Ic117685c77ee534594557dbd9026c8a1ef53ea4f
+---
+ tools/buildinfo.sh | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/tools/buildinfo.sh b/tools/buildinfo.sh
+index 9a03fad..c117c3c 100755
+--- a/tools/buildinfo.sh
++++ b/tools/buildinfo.sh
+@@ -18,7 +18,7 @@ echo "ro.build.date=`$DATE`"
+ echo "ro.build.date.utc=`$DATE +%s`"
+ echo "ro.build.type=$TARGET_BUILD_TYPE"
+ echo "ro.build.user=$USER"
+-echo "ro.build.host=`hostname`"
++echo "ro.build.host=${BUILD_HOSTNAME:-`hostname`}"
+ echo "ro.build.tags=$BUILD_VERSION_TAGS"
+ echo "ro.build.flavor=$TARGET_BUILD_FLAVOR"
+ if [ -n "$BOARD_BUILD_SYSTEM_ROOT_IMAGE" ] ; then
+-- 
+2.25.1
+

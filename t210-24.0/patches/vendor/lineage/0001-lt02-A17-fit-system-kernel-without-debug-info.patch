@@ -1,0 +1,43 @@
+From ed00203a7f27c65ed6d0b5781afa47d55c58b50f Mon Sep 17 00:00:00 2001
+From: lt02 <lt02@local>
+Date: Thu, 3 Dec 2026 21:28:41 +0100
+Subject: [PATCH 1/3] lt02 A17: fit /system, kernel without debug info
+
+Change-Id: I45e5281e945a117b203ee2bf257baabe75a966d3
+---
+ config/common.mk        | 6 ++----
+ config/common_mobile.mk | 2 --
+ 2 files changed, 2 insertions(+), 6 deletions(-)
+
+diff --git a/config/common.mk b/config/common.mk
+index c3a9eed..3a79235 100644
+--- a/config/common.mk
++++ b/config/common.mk
+@@ -253,12 +253,10 @@ endif
+ endif
+ 
+ # SystemUI
+-PRODUCT_DEXPREOPT_SPEED_APPS += \
+-    CarSystemUI \
+-    SystemUI
++# lt02: SystemUI not in PRODUCT_DEXPREOPT_SPEED_APPS (/system size)
+ 
+ PRODUCT_PRODUCT_PROPERTIES += \
+-    dalvik.vm.systemuicompilerfilter=speed
++    dalvik.vm.systemuicompilerfilter=speed-profile
+ 
+ ifeq ($(TARGET_BUILD_VARIANT),userdebug)
+ PRODUCT_PRODUCT_PROPERTIES += \
+diff --git a/config/common_mobile.mk b/config/common_mobile.mk
+index 83ad397..3b8f833 100644
+--- a/config/common_mobile.mk
++++ b/config/common_mobile.mk
+@@ -31,8 +31,6 @@ else
+ PRODUCT_PACKAGES += \
+     Launcher3QuickStep
+ 
+-PRODUCT_DEXPREOPT_SPEED_APPS += \
+-    Launcher3QuickStep
+ endif
+ 
+ PRODUCT_PACKAGES += \

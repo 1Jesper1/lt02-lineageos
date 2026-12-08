@@ -1,0 +1,45 @@
+--- a/java/src/com/android/inputmethod/latin/utils/JniUtils.java	2026-11-30 22:11:49.871927962 +0100
++++ b/java/src/com/android/inputmethod/latin/utils/JniUtils.java	2026-11-30 22:11:50.221927876 +0100
+@@ -20,12 +20,42 @@
+ 
+ import com.android.inputmethod.latin.define.JniLibName;
+ 
++import java.io.BufferedReader;
++import java.io.FileReader;
++import java.io.IOException;
++
+ public final class JniUtils {
+     private static final String TAG = JniUtils.class.getSimpleName();
+ 
+     public static boolean sHaveGestureLib = false;
++    /**
++     * The gesture library shipped by GApps packages uses the ARM hardware divide
++     * instruction and dies with SIGILL, which cannot be caught, on ARMv7 CPUs
++     * without it (Cortex-A8, A9).
++     */
++    private static boolean lacksHardwareDivide() {
++        final String arch = System.getProperty("os.arch");
++        if (arch == null || !arch.startsWith("armv7")) {
++            return false;
++        }
++        try (BufferedReader reader = new BufferedReader(new FileReader("/proc/cpuinfo"))) {
++            String line;
++            while ((line = reader.readLine()) != null) {
++                if (line.startsWith("Features")) {
++                    return !(line + " ").contains(" idivt ");
++                }
++            }
++        } catch (IOException e) {
++            Log.w(TAG, "Could not read /proc/cpuinfo", e);
++        }
++        return false;
++    }
++
+     static {
+         try {
++            if (lacksHardwareDivide()) {
++                throw new UnsatisfiedLinkError("CPU lacks hardware divide");
++            }
+             System.loadLibrary(JniLibName.JNI_LIB_NAME2);
+             sHaveGestureLib = true;
+         } catch (UnsatisfiedLinkError ue) {

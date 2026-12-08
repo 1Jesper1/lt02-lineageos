@@ -1,0 +1,22 @@
+From 239a480d73065f91f0427af849166bd7aa4780af Mon Sep 17 00:00:00 2001
+From: goyawifi-port <port@localhost>
+Date: Sat, 5 Dec 2026 14:11:31 +0100
+Subject: [PATCH 4/4] kernel: absolute O= for OUT_DIR=out-goya too
+
+---
+ config/BoardConfigKernel.mk | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/config/BoardConfigKernel.mk b/config/BoardConfigKernel.mk
+index e47be97..7b18261 100644
+--- a/config/BoardConfigKernel.mk
++++ b/config/BoardConfigKernel.mk
+@@ -196,7 +196,7 @@ endif
+ # This needs to be an absolute path, so only set this if the standard out dir isn't used
+ OUT_DIR_PREFIX := $(shell echo $(OUT_DIR) | sed -e 's|/target/.*$$||g')
+ KERNEL_BUILD_OUT_PREFIX :=
+-ifeq ($(OUT_DIR_PREFIX),out)
++ifneq ($(filter out out-goya,$(OUT_DIR_PREFIX)),)
+     KERNEL_BUILD_OUT_PREFIX := $(BUILD_TOP)/
+ endif
+ 

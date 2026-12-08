@@ -1,0 +1,32 @@
+From 3b165c867ca672a8dd60410e44a98f5db0a1d541 Mon Sep 17 00:00:00 2001
+From: lt02-port <lt02-port@localhost>
+Date: Sun, 29 Nov 2026 18:25:07 +0100
+Subject: [PATCH 2/2] hcic: do not abort when LE Rand is not supported
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Change-Id: I46cb5bbb2e3077f79000d7856483b337a74c7b10
+---
+ stack/hcic/hciblecmds.cc | 7 +++++--
+ 1 file changed, 5 insertions(+), 2 deletions(-)
+
+diff --git a/stack/hcic/hciblecmds.cc b/stack/hcic/hciblecmds.cc
+index 30d8d75..7b06c06 100644
+--- a/stack/hcic/hciblecmds.cc
++++ b/stack/hcic/hciblecmds.cc
+@@ -396,8 +396,11 @@ void btsnd_hcic_ble_rand(base::Callback<void(BT_OCTET8)> cb) {
+                             base::Bind(
+                                 [](base::Callback<void(BT_OCTET8)> cb,
+                                    uint8_t* param, uint16_t param_len) {
+-                                  CHECK(param[0] == 0)
+-                                      << "LE Rand return status must be zero";
++                                  if (param[0] != 0) {
++                                    // Controller without Bluetooth LE
++                                    LOG(WARNING) << "LE Rand not supported";
++                                    return;
++                                  }
+                                   cb.Run(param + 1 /* skip status */);
+                                 },
+                                 std::move(cb)));
+-- 
+2.25.1
+

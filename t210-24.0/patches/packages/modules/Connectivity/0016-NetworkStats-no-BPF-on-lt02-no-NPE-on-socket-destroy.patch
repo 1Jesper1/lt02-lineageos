@@ -1,0 +1,55 @@
+From 6a5fbd2c153d16babbfc9a4c016444fff0181344 Mon Sep 17 00:00:00 2001
+From: lt02-port <lt02-port@localhost>
+Date: Thu, 3 Dec 2026 23:40:52 +0100
+Subject: [PATCH 16/17] NetworkStats: no BPF on lt02, no NPE on socket destroy,
+ no wtf for missing maps
+
+Change-Id: Idbcf9ee63dd9f386e969a6de46931a870098969a
+---
+ service-t/src/com/android/server/net/NetworkStatsFactory.java | 4 ++--
+ service-t/src/com/android/server/net/NetworkStatsService.java | 3 ++-
+ 2 files changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/service-t/src/com/android/server/net/NetworkStatsFactory.java b/service-t/src/com/android/server/net/NetworkStatsFactory.java
+index 3156b48..2e45d97 100644
+--- a/service-t/src/com/android/server/net/NetworkStatsFactory.java
++++ b/service-t/src/com/android/server/net/NetworkStatsFactory.java
+@@ -112,7 +112,7 @@ public class NetworkStatsFactory {
+             final NetworkStats stats = new NetworkStats(SystemClock.elapsedRealtime(), 0);
+             final int ret = nativeReadNetworkStatsDetail(stats);
+             if (ret != 0) {
+-                Log.wtf(TAG, "Failed to parse network stats");
++                Log.d(TAG, "Failed to parse network stats (no BPF)");
+                 return new NetworkStats(0, 0);
+             }
+             return stats;
+@@ -126,7 +126,7 @@ public class NetworkStatsFactory {
+             final NetworkStats stats = new NetworkStats(SystemClock.elapsedRealtime(), 6);
+             final int ret = nativeReadNetworkStatsDev(stats);
+             if (ret != 0) {
+-                Log.wtf(TAG, "Failed to parse bpf iface stats");
++                Log.d(TAG, "Failed to parse bpf iface stats (no BPF)");
+                 return new NetworkStats(0, 0);
+             }
+             return stats;
+diff --git a/service-t/src/com/android/server/net/NetworkStatsService.java b/service-t/src/com/android/server/net/NetworkStatsService.java
+index 4935024..385f2bb 100644
+--- a/service-t/src/com/android/server/net/NetworkStatsService.java
++++ b/service-t/src/com/android/server/net/NetworkStatsService.java
+@@ -708,6 +708,7 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
+ 
+         mSkDestroyListener = mDeps.makeSkDestroyListener((message) -> {
+             final StructInetDiagSockId sockId = message.inetDiagMsg.id;
++            if (mCookieTagMap == null) return; // lt02: no BPF on this kernel
+             try {
+                 mCookieTagMap.deleteEntry(new S64(sockId.cookie));
+             } catch (ErrnoException e) {
+@@ -2055,7 +2056,7 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
+ 
+     private void setKernelCounterSet(int uid, int set) {
+         if (mUidCounterSetMap == null) {
+-            Log.wtf(TAG, "Fail to set UidCounterSet: Null bpf map");
++            Log.d(TAG, "No UidCounterSet map (no BPF)");
+             return;
+         }
+ 

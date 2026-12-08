@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copy to .repo/local_manifests/goyawifi.xml, then repo sync.
+     To rebuild a released beta, use revision="refs/tags/<tag>" (see README.md). -->
+<manifest>
+  <remote name="lt02" fetch="https://github.com/1Jesper1/" />
+  <project path="device/samsung/goyawifi" remote="lt02" name="android_device_samsung_goyawifi_goya" revision="goyawifi-24.0" />
+  <project path="kernel/samsung/goyawifi" remote="lt02" name="android_kernel_samsung_goyawifi" revision="goyawifi-24.0" />
+  <project path="hardware/marvell/pxa-common" remote="lt02" name="android_hardware_marvell_pxa-common" revision="goyawifi-24.0" />
+</manifest>

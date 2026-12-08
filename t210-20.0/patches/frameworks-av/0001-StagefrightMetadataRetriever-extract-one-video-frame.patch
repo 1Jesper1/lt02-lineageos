@@ -1,0 +1,48 @@
+From cfac1b0f615d7f4576edc77d379c4929253fb658 Mon Sep 17 00:00:00 2001
+From: lt02-port <lt02-port@localhost>
+Date: Thu, 3 Dec 2026 19:00:00 +0100
+Subject: [PATCH] StagefrightMetadataRetriever: extract one video frame at a
+ time
+
+On lt02wifi, parallel getFrameAtTime() calls through c2.android.avc.decoder
+randomly produce green stripes (measured: 4 at once yes, sequential no),
+which the gallery then caches as thumbnails. Workaround; not built or
+tested yet.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Change-Id: I39b355919c7bc61152e19b73d40a5aaeca39bc7f
+---
+ .../StagefrightMetadataRetriever.cpp                      | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/media/libmediaplayerservice/StagefrightMetadataRetriever.cpp b/media/libmediaplayerservice/StagefrightMetadataRetriever.cpp
+index 8c9523a..3c660bb 100644
+--- a/media/libmediaplayerservice/StagefrightMetadataRetriever.cpp
++++ b/media/libmediaplayerservice/StagefrightMetadataRetriever.cpp
+@@ -17,6 +17,8 @@
+ //#define LOG_NDEBUG 0
+ #define LOG_TAG "StagefrightMetadataRetriever"
+ 
++#include <mutex>
++
+ #include <inttypes.h>
+ 
+ #include <utils/Log.h>
+@@ -328,8 +330,14 @@ sp<IMemory> StagefrightMetadataRetriever::getFrameAtIndex(
+             MediaSource::ReadOptions::SEEK_FRAME_INDEX, colorFormat, metaOnly);
+ }
+ 
++// lt02wifi: concurrent video frame extractions (the gallery makes several at
++// once) return frames with green stripes on this device; one at a time is
++// clean. The cause in the decode/buffer path is not known.
++static std::mutex gFrameExtractionLock;
++
+ sp<IMemory> StagefrightMetadataRetriever::getFrameInternal(
+         int64_t timeUs, int option, int colorFormat, bool metaOnly) {
++    std::lock_guard<std::mutex> extractionLock(gFrameExtractionLock);
+     mDecoder.clear();
+     mLastDecodedIndex = -1;
+ 
+-- 
+2.25.1
+

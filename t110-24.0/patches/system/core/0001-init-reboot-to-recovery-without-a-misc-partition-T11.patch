@@ -1,0 +1,23 @@
+From 01e5949a48ffa0b307ecf0ea0111f0eeaf6084c7 Mon Sep 17 00:00:00 2001
+From: goyawifi-port <port@localhost>
+Date: Sat, 5 Dec 2026 14:11:32 +0100
+Subject: [PATCH] init: reboot to recovery without a misc partition (T110)
+
+---
+ init/reboot.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/init/reboot.cpp b/init/reboot.cpp
+index a1eecbf..77e0806 100644
+--- a/init/reboot.cpp
++++ b/init/reboot.cpp
+@@ -1124,8 +1124,8 @@ void HandlePowerctlMessage(const std::string& command) {
+                 if (!CommandIsPresent(&boot)) {
+                     strlcpy(boot.command, "boot-recovery", sizeof(boot.command));
+                     if (std::string err; !write_bootloader_message(boot, &err)) {
++                        // No misc partition here: the kernel passes the reboot reason on.
+                         LOG(ERROR) << "Failed to set bootloader message: " << err;
+-                        return;
+                     }
+                 }
+             } else if (std::find(cmd_params.begin(), cmd_params.end(), "quiescent") !=

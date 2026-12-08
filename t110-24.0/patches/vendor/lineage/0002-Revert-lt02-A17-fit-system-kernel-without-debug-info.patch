@@ -1,0 +1,43 @@
+From 71649e8eb94cd3706c4638eaf94e578deb1399fb Mon Sep 17 00:00:00 2001
+From: lt02-port <lt02-port@localhost>
+Date: Thu, 3 Dec 2026 21:36:57 +0100
+Subject: [PATCH 2/4] Revert "lt02 A17: fit /system, kernel without debug info"
+
+This reverts commit 958dc6b6ac6f1bb6d52a21e5a4b14514f0011ac5.
+---
+ config/common.mk        | 6 ++++--
+ config/common_mobile.mk | 2 ++
+ 2 files changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/config/common.mk b/config/common.mk
+index 3a79235..c3a9eed 100644
+--- a/config/common.mk
++++ b/config/common.mk
+@@ -253,10 +253,12 @@ endif
+ endif
+ 
+ # SystemUI
+-# lt02: SystemUI not in PRODUCT_DEXPREOPT_SPEED_APPS (/system size)
++PRODUCT_DEXPREOPT_SPEED_APPS += \
++    CarSystemUI \
++    SystemUI
+ 
+ PRODUCT_PRODUCT_PROPERTIES += \
+-    dalvik.vm.systemuicompilerfilter=speed-profile
++    dalvik.vm.systemuicompilerfilter=speed
+ 
+ ifeq ($(TARGET_BUILD_VARIANT),userdebug)
+ PRODUCT_PRODUCT_PROPERTIES += \
+diff --git a/config/common_mobile.mk b/config/common_mobile.mk
+index 3b8f833..83ad397 100644
+--- a/config/common_mobile.mk
++++ b/config/common_mobile.mk
+@@ -31,6 +31,8 @@ else
+ PRODUCT_PACKAGES += \
+     Launcher3QuickStep
+ 
++PRODUCT_DEXPREOPT_SPEED_APPS += \
++    Launcher3QuickStep
+ endif
+ 
+ PRODUCT_PACKAGES += \

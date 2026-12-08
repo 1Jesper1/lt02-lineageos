@@ -1,0 +1,33 @@
+From 731a4331485ccb2468a8e0a66f0f9f3d4c6c6785 Mon Sep 17 00:00:00 2001
+From: lt02-port <lt02-port@localhost>
+Date: Thu, 3 Dec 2026 19:00:00 +0100
+Subject: [PATCH] audio: service: do not shrink the started binder threadpool
+
+On a non-VNDK build (lt02wifi) libbinder_ndk shares the libbinder
+ProcessState that main() has just started, and shrinking a started pool
+aborts ("Binder threadpool cannot be shrunk after starting"), so the
+audio HAL service crash-looped. Keep the pool size.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Change-Id: Ib05dbdfe57150d352ad5f82c82093b8180588960
+---
+ audio/common/all-versions/default/service/service.cpp | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/audio/common/all-versions/default/service/service.cpp b/audio/common/all-versions/default/service/service.cpp
+index fbf6165..ff2a052 100644
+--- a/audio/common/all-versions/default/service/service.cpp
++++ b/audio/common/all-versions/default/service/service.cpp
+@@ -79,7 +79,8 @@ int main(int /* argc */, char* /* argv */ []) {
+     // start a threadpool for vndbinder interactions
+     ::android::ProcessState::self()->startThreadPool();
+ 
+-    ABinderProcess_setThreadPoolMaxThreadCount(1);
++    // lt02wifi (non-VNDK): libbinder_ndk shares the libbinder ProcessState started above;
++    // shrinking a started pool aborts, so keep its size.
+     ABinderProcess_startThreadPool();
+ 
+     const int32_t defaultValue = -1;
+-- 
+2.25.1
+

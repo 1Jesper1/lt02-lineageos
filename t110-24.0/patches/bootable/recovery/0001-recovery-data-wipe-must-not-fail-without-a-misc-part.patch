@@ -1,0 +1,23 @@
+From 91d1e9b2081e624d3eaced7baebc9c1ec3f204f5 Mon Sep 17 00:00:00 2001
+From: goyawifi-port <port@localhost>
+Date: Sat, 5 Dec 2026 14:11:31 +0100
+Subject: [PATCH] recovery: data wipe must not fail without a misc partition
+ (T110)
+
+---
+ install/wipe_data.cpp | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/install/wipe_data.cpp b/install/wipe_data.cpp
+index 6cce36c..f72b116 100644
+--- a/install/wipe_data.cpp
++++ b/install/wipe_data.cpp
+@@ -154,6 +154,8 @@ bool WipeData(Device* device, bool keep_memtag_mode, std::string_view data_fstyp
+   }
+   if (keep_memtag_mode) {
+     ui->Print("NOT resetting memtag message as per request...\n");
++  } else if (volume_for_mount_point("/misc") == nullptr) {
++    ui->Print("No misc partition, no memtag message to reset.\n");
+   } else {
+     ui->Print("Resetting memtag message...\n");
+     std::string err;
