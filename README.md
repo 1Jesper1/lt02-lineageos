@@ -12,7 +12,7 @@ Unofficial and experimental, on a Linux 4.19 kernel. Build and install at your o
 Branches and tags have the same names in all three source repositories:
 
 - [Kernel](https://github.com/1Jesper1/android_kernel_samsung_goyawifi)
-- [Device trees](https://github.com/1Jesper1/android_device_samsung_goyawifi_goya) (both tablets)
+- [Device trees](https://github.com/1Jesper1/android_device_samsung_lt02wifi_goyawifi) (both tablets)
 - [pxa-common HALs](https://github.com/1Jesper1/android_hardware_marvell_pxa-common)
 
 Each folder here has the build and install notes, the local manifest, patches to LineageOS
