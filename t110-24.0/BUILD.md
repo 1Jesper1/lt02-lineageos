@@ -32,7 +32,16 @@ the other LineageOS projects.
 ## 4. Firmware
 Create `vendor/samsung/goyawifi` as described in `vendor/README.md`.
 
-## 5. Build
+## 5. Bundled apps
+
+F-Droid, NewPipe, Aurora Store and VLC are part of the ROM. Their APKs are not stored in git.
+Download them (checksums are verified) before building:
+
+```sh
+device/samsung/goyawifi/apps/fetch.sh
+```
+
+## 6. Build
     export OUT_DIR=out-goya     # or leave unset
     source build/envsetup.sh
     lunch lineage_goyawifi-cp2a-userdebug

@@ -46,7 +46,16 @@ WebView from `external/chromium-webview` and changes it so pages draw with the O
 It stops if the WebView version differs from the one it was made for.
 `LT02_STOCK_WEBVIEW=true` builds the stock WebView instead.
 
-## 6. Build
+## 6. Bundled apps
+
+F-Droid, NewPipe, Aurora Store and VLC are part of the ROM. Their APKs are not stored in git.
+Download them (checksums are verified) before building:
+
+```sh
+device/samsung/lt02wifi/apps/fetch.sh
+```
+
+## 7. Build
     source build/envsetup.sh
     lunch lineage_lt02wifi-cp2a-userdebug
     m -k -j8

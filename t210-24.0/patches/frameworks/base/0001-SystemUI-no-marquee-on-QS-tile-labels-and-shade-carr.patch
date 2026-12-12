@@ -1,0 +1,112 @@
+From 242d7015b2f2db601dd408a2f9a5039401f5b76d Mon Sep 17 00:00:00 2001
+From: lt02-port <lt02-port@localhost>
+Date: Wed, 9 Dec 2026 21:42:01 +0100
+Subject: [PATCH 1/2] SystemUI: no marquee on QS tile labels and shade carrier
+ text (lt02)
+
+The compose QS tile label used basicMarquee (2 s delay, then scrolled at
+30 dp/s) plus an offscreen compositing layer with a faded edge for every
+label that overflows. With the QS panel open and idle this kept the
+frame clock and RenderThread busy (~16 frames/s on the T210), and the
+marquee restarted on every expansion; during the shade swipe each
+overflowing label also cost an offscreen layer per frame.
+
+Draw the label as a single-line ellipsized BasicText instead. The shade
+carrier AutoMarqueeTextView (marquee_forever) is ellipsized too.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Change-Id: I3ad855a0096eb2c2ba825a484476082ccbad7105
+---
+ .../ui/compose/infinitegrid/CommonTile.kt     | 45 ++++---------------
+ .../systemui/util/AutoMarqueeTextView.java    |  8 ++--
+ 2 files changed, 11 insertions(+), 42 deletions(-)
+
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/CommonTile.kt b/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/CommonTile.kt
+index 6db03f5f1..91b5afbb1 100644
+--- a/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/CommonTile.kt
++++ b/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/CommonTile.kt
+@@ -85,6 +85,7 @@ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.semantics.stateDescription
+ import androidx.compose.ui.semantics.toggleableState
+ import androidx.compose.ui.text.TextStyle
++import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.unit.Dp
+ import androidx.compose.ui.unit.LayoutDirection
+ import androidx.compose.ui.unit.dp
+@@ -318,48 +319,18 @@ private fun TileLabel(
+     modifier: Modifier = Modifier,
+     isVisible: () -> Boolean = { true },
+ ) {
+-    var textSize by remember { mutableIntStateOf(0) }
+-
+-    val iterations = if (isVisible()) TILE_MARQUEE_ITERATIONS else 0
+-
++    // lt02: no marquee and no offscreen fade layer on tile labels. The marquee animated every
++    // overflowing label (2 s delay, then ~30 dp/s) whenever QS was open and restarted on every
++    // expansion, so SystemUI drew continuously while idle; on this GPU/CPU it also cost an
++    // offscreen layer per label per frame during the shade swipe. A plain ellipsis draws once.
+     BasicText(
+         text = text,
+         color = color,
+         style = style,
+         maxLines = 1,
+-        onTextLayout = { textSize = it.size.width },
+-        modifier =
+-            modifier
+-                .fillMaxWidth()
+-                .graphicsLayer {
+-                    if (textSize > size.width) {
+-                        compositingStrategy = CompositingStrategy.Offscreen
+-                    }
+-                }
+-                .drawWithContent {
+-                    drawContent()
+-                    if (textSize > size.width) {
+-                        // Draw a blur over the end of the text
+-                        val edgeWidthPx = TileLabelBlurWidth.toPx()
+-                        if (layoutDirection == LayoutDirection.Rtl) {
+-                            drawFadedEdge(
+-                                startX = 0f,
+-                                endX = edgeWidthPx,
+-                                colors = listOf(Color.Transparent, Color.Black),
+-                            )
+-                        } else {
+-                            drawFadedEdge(
+-                                startX = size.width - edgeWidthPx,
+-                                endX = size.width,
+-                                colors = listOf(Color.Black, Color.Transparent),
+-                            )
+-                        }
+-                    }
+-                }
+-                .basicMarquee(
+-                    iterations = iterations,
+-                    initialDelayMillis = TILE_INITIAL_DELAY_MILLIS,
+-                ),
++        softWrap = false,
++        overflow = TextOverflow.Ellipsis,
++        modifier = modifier.fillMaxWidth(),
+     )
+ }
+ 
+diff --git a/packages/SystemUI/src/com/android/systemui/util/AutoMarqueeTextView.java b/packages/SystemUI/src/com/android/systemui/util/AutoMarqueeTextView.java
+index fa4f314ff..dd231e39d 100644
+--- a/packages/SystemUI/src/com/android/systemui/util/AutoMarqueeTextView.java
++++ b/packages/SystemUI/src/com/android/systemui/util/AutoMarqueeTextView.java
+@@ -70,10 +70,8 @@ public class AutoMarqueeTextView extends SafeMarqueeTextView {
+         if (isVisible == mAggregatedVisible) return;
+ 
+         mAggregatedVisible = isVisible;
+-        if (mAggregatedVisible) {
+-            setEllipsize(TextUtils.TruncateAt.MARQUEE);
+-        } else {
+-            setEllipsize(TextUtils.TruncateAt.END);
+-        }
++        // lt02: never marquee (marquee_forever in the shade header redraws every frame while
++        // the shade is open); long carrier text is ellipsized instead.
++        setEllipsize(TextUtils.TruncateAt.END);
+     }
+ }
+-- 
+2.25.1
+

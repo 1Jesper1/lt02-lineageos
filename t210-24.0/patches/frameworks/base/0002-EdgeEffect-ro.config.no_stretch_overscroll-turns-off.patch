@@ -1,0 +1,49 @@
+From 8bac4827d67519eb596841ceed1198b74773c211 Mon Sep 17 00:00:00 2001
+From: lt02-port <lt02-port@localhost>
+Date: Sat, 12 Dec 2026 15:21:23 +0100
+Subject: [PATCH 2/2] EdgeEffect: ro.config.no_stretch_overscroll turns off
+ stretch overscroll (lt02wifi)
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Change-Id: I8a3affda277194bc7120ca80aafecc1ddaa131eb
+---
+ core/java/android/widget/EdgeEffect.java | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/core/java/android/widget/EdgeEffect.java b/core/java/android/widget/EdgeEffect.java
+index c110ab956..f0dc59b7c 100644
+--- a/core/java/android/widget/EdgeEffect.java
++++ b/core/java/android/widget/EdgeEffect.java
+@@ -35,6 +35,7 @@ import android.graphics.RecordingCanvas;
+ import android.graphics.Rect;
+ import android.graphics.RenderNode;
+ import android.os.Build;
++import android.os.SystemProperties;
+ import android.util.AttributeSet;
+ import android.view.animation.AnimationUtils;
+ import android.view.animation.DecelerateInterpolator;
+@@ -224,6 +225,11 @@ public class EdgeEffect {
+      * directly in case animations have been disabled (ex. for accessibility reasons)
+      */
+     private @EdgeEffectType int mEdgeEffectType = TYPE_GLOW;
++
++    // Devices with a slow GPU can turn off the stretch overscroll, which renders the whole
++    // scrolling view into an offscreen layer on every frame of the effect.
++    private static final boolean NO_STRETCH =
++            SystemProperties.getBoolean("ro.config.no_stretch_overscroll", false);
+     private Matrix mTmpMatrix = null;
+     private float[] mTmpPoints = null;
+ 
+@@ -257,7 +263,8 @@ public class EdgeEffect {
+ 
+     @EdgeEffectType
+     private int getCurrentEdgeEffectBehavior() {
+-        if (!ValueAnimator.areAnimatorsEnabled()) {
++        if (!ValueAnimator.areAnimatorsEnabled()
++                || (NO_STRETCH && mEdgeEffectType == TYPE_STRETCH)) {
+             return TYPE_NONE;
+         } else {
+             return mEdgeEffectType;
+-- 
+2.25.1
+

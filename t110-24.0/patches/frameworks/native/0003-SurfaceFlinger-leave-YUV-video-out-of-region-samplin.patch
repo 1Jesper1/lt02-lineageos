@@ -1,0 +1,42 @@
+From 626259a5264954388b32a3b7971ad54fcd7362cf Mon Sep 17 00:00:00 2001
+From: lt02-port <lt02-port@localhost>
+Date: Sat, 12 Dec 2026 22:16:36 +0100
+Subject: [PATCH] SurfaceFlinger: leave YUV video out of region sampling
+ (lt02wifi)
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Change-Id: Icdcda5f7944aa2a240378e8ec89dd82a1e1d0f85
+---
+ services/surfaceflinger/RegionSamplingThread.cpp | 16 ++++++++++++++--
+ 1 file changed, 14 insertions(+), 2 deletions(-)
+
+diff --git a/services/surfaceflinger/RegionSamplingThread.cpp b/services/surfaceflinger/RegionSamplingThread.cpp
+index 1ecae30..5e6e50d 100644
+--- a/services/surfaceflinger/RegionSamplingThread.cpp
++++ b/services/surfaceflinger/RegionSamplingThread.cpp
+@@ -317,8 +317,20 @@ void RegionSamplingThread::captureSample() {
+         const Rect bounds = frontend::RequestedLayerState::reduce(Rect(snapshot.geomLayerBounds),
+                                                                   snapshot.transparentRegionHint);
+         const ui::Transform transform = snapshot.geomLayerTransform;
+-        return layerFilterFn(snapshot.name.c_str(), snapshot.path.id, bounds, transform,
+-                             outStopTraversal);
++        if (!layerFilterFn(snapshot.name.c_str(), snapshot.path.id, bounds, transform,
++                           outStopTraversal)) {
++            return false;
++        }
++        // Leave YUV video out of the sample: on GC1000 reading it costs a cache invalidate
++        // and a CPU re-tile of the whole frame. The listener stays registered above.
++        if (snapshot.externalTexture) {
++            const auto format = snapshot.externalTexture->getPixelFormat();
++            if (format == HAL_PIXEL_FORMAT_YV12 || format == HAL_PIXEL_FORMAT_YCbCr_420_888 ||
++                format == HAL_PIXEL_FORMAT_YCrCb_420_SP) {
++                return false;
++            }
++        }
++        return true;
+     };
+ 
+     std::shared_ptr<renderengine::ExternalTexture> buffer = nullptr;
+-- 
+2.25.1
+
