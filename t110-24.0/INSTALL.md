@@ -43,7 +43,8 @@ see `docs/TWRP.md` in the source zip.
   charger, Format data, reboot to recovery.
 - Not verified: Bluetooth pairing and audio, suspend over long periods, headphone jack,
   microphone on its own, USB OTG.
-- No GPS.
+- GPS works from beta 4 (tested on one SM-T110, 2026-12-18; no assisted GPS data, so a cold start takes a while).
+- `adb reboot recovery` and `adb reboot download` work from beta 4 (the init patch in `patches/system/core`).
 - SELinux is permissive and the build uses public test keys: do not use it with important accounts.
 - No Google apps exist for this Android version on this CPU.
 
